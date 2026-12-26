@@ -69,6 +69,38 @@ export const getSdk = () => {
 
 export const activePlayerName = () => getSdk().state.activePlayer?.name;
 
+/**
+ * With Tidal's Crossfade off, the browser player still starts each track
+ * 250 ms early and fades the previous one out under it, which cuts off endings
+ * and is obvious on albums that run together. It only does that when the
+ * crossfade is exactly 0, so use a tiny one instead: starting playback takes
+ * about 20 ms, so 25 puts the next track right at the end of the last.
+ */
+const GAPLESS_MS = 25;
+
+// undefined until looked up, null if this Tidal version doesn't have them.
+let crossfade: { get: () => number; set: (ms: number) => void } | null | undefined;
+
+const getCrossfade = () => {
+	if (crossfade !== undefined) return crossfade;
+	const set = findModuleProperty<(ms: number) => void>((_, v) => /crossfadeInMs:Math\.max\(/.test(source(v)))?.value;
+	const get = findModuleProperty<() => number>((_, v) => /return [\w$]+\(`crossfadeInMs`\)/.test(source(v)))?.value;
+	crossfade = set && get ? { get, set } : null;
+	if (!crossfade) trace.warn("Couldn't find Tidal's crossfade setting, so tracks will overlap by 250 ms.");
+	return crossfade;
+};
+
+/** Stop tracks being cut short. Leaves a crossfade the user turned on alone; Tidal resets it to 0 when they turn it off. */
+export const applyGapless = () => {
+	const crossfade = getCrossfade();
+	if (crossfade?.get() === 0) crossfade.set(GAPLESS_MS);
+};
+
+export const releaseGapless = () => {
+	const crossfade = getCrossfade();
+	if (crossfade?.get() === GAPLESS_MS) crossfade.set(0);
+};
+
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**

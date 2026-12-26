@@ -5,7 +5,7 @@ import { applyAll, hook, hookOnPlay, releaseVolume, setVolumeMode, syncOutput, t
 import { mountButtons, updateButtons } from "./button";
 import { mountVolumeText, updateVolumeText } from "./volumeText";
 import { DEFAULTS } from "./defaults";
-import { activePlayerName, applyConfig, BROWSER_CONFIG, DESKTOP_CONFIG, getSdk } from "./player";
+import { activePlayerName, applyConfig, applyGapless, BROWSER_CONFIG, DESKTOP_CONFIG, getSdk, releaseGapless } from "./player";
 
 export const { trace } = Tracer("[AudioCompressor]");
 export const unloads = new Set<LunaUnload>();
@@ -126,6 +126,7 @@ const sync = async () => {
 	if (switching || status.error) return;
 	const { getMediaElement } = getSdk();
 	status.player = activePlayerName() ?? "none";
+	applyGapless();
 
 	// Something (sign-in, a device change) re-ran Tidal's own setup and put
 	// lossless tracks back on the native player. Moving the track restarts
@@ -211,6 +212,7 @@ unloads.add(async () => {
 	// Elements stay routed through Web Audio for good; pass them straight through.
 	applyAll(settings(), false);
 	releaseVolume();
+	releaseGapless();
 	if (barIsGain) {
 		barIsGain = false;
 		storage.volumeOverridden = false;

@@ -28,6 +28,7 @@ Things to know:
 
 - **Exclusive mode isn't available** while the browser player is in use. Disabling the plugin switches Tidal back to the native player.
 - **DRM-protected streams** can't be processed by Web Audio. If Tidal sends one, the plugin leaves it alone and it plays without compression.
+- **Gapless playback:** the browser player normally cuts the last 250 ms of every track by overlapping it with the next one. The plugin removes that overlap. If you turn on Tidal's Crossfade setting, it's left as you set it.
 - If a track is playing when the plugin loads, it's reloaded on the browser player at the same position.
 - The plugin finds Tidal's player internals by what the code does, not by name, but a big Tidal update could still break that. If it does, the plugin's settings page shows the error.
 
